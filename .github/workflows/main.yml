@@ -78,10 +78,7 @@ jobs:
         id: login
         with:
           user: ${{ secrets.NUGET_USER }}
-
-      - name: Restore .NET workloads
-        run: dotnet workload install android
-
+          
       - name: Pack (Converter)
         run: dotnet pack -c Release YoutubeExplode.Converter /p:Version=${{ inputs.package-version }} /p:GenerateDocumentationFile=true  -o ${{steps.artifactsPath.outputs.nuget_artifacts}}
 
