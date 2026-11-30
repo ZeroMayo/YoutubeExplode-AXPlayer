@@ -38,7 +38,7 @@ jobs:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Pack
-        run: dotnet pack -c Release YoutubeExplode -p:Version=${{ inputs.package-version }} -p:CSharpier_Bypass=true -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true -p:EmbedUntrackedSources=true -p:DebugType=embedded --configuration Release -o ${{steps.artifactsPath.outputs.nuget_artifacts}}
+        run: dotnet pack YoutubeExplode -p:Version=${{ inputs.package-version }} -p:CSharpier_Bypass=true -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true -p:EmbedUntrackedSources=true -p:DebugType=embedded --configuration Release -o ${{steps.artifactsPath.outputs.nuget_artifacts}}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
@@ -80,7 +80,7 @@ jobs:
           user: ${{ secrets.NUGET_USER }}
           
       - name: Pack (Converter)
-        run: dotnet pack -c Release YoutubeExplode.Converter -p:Version=${{ inputs.package-version }} -p:CSharpier_Bypass=true -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true -p:EmbedUntrackedSources=true -p:DebugType=embedded --configuration Release -o ${{steps.artifactsPath.outputs.nuget_artifacts}}
+        run: dotnet pack YoutubeExplode.Converter -p:Version=${{ inputs.package-version }} -p:CSharpier_Bypass=true -p:ContinuousIntegrationBuild=true -p:PublishRepositoryUrl=true -p:EmbedUntrackedSources=true -p:DebugType=embedded --configuration Release -o ${{steps.artifactsPath.outputs.nuget_artifacts}}
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
