@@ -15,7 +15,6 @@
   <PropertyGroup>
     <PackageIcon>favicon.png</PackageIcon>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <PackageId>ZeroMayo.YoutubeExplode</PackageId>
   </PropertyGroup>
 
