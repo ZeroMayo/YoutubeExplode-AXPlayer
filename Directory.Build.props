@@ -24,7 +24,7 @@
 
   <PropertyGroup>
     <Authors>$(Company)</Authors>
-    <Description>Abstraction layer over YouTube's internal API. Note: this package has limited availability in Russia and Belarus.</Description>
+    <Description>Abstraction layer over YouTube's internal API. Note: this package has limited availability in Russia and Belarus. A community project based on the YoutubeExplode codebase, originally developed by Tyrrrz and modified/maintained by ZeroMayo.</Description>
     <PackageTags>youtube video download playlist user channel closed caption tracks subtitles parse extract metadata info net core standard</PackageTags>
     <PackageProjectUrl>https://github.com/Tyrrrz/YoutubeExplode</PackageProjectUrl>
     <PackageReleaseNotes>https://github.com/Tyrrrz/YoutubeExplode/releases</PackageReleaseNotes>

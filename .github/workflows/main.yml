@@ -7,35 +7,89 @@ on:
         type: string
         description: Package version
         required: false
-      deploy:
-        type: boolean
-        description: Deploy package
-        required: false
-        default: false
-  schedule:
-    - cron: "0 0 * * *"
-  push:
-    branches:
-      - prime
-    tags:
-      - "*"
-  pull_request:
-    branches:
-      - prime
 
 jobs:
-  main:
-    uses: Tyrrrz/.github/.github/workflows/nuget.yml@prime
+  pack-framework:
+    name: Pack
+    runs-on: windows-latest
+    environment: production
     permissions:
-      actions: write
-      contents: write
-    with:
-      # CI tests currently don't work due to YouTube's anti-bot measures
-      # https://github.com/Tyrrrz/YoutubeExplode/issues/794
-      skip-tests: true
-      deploy: ${{ inputs.deploy || github.ref_type == 'tag' }}
-      package-version: ${{ inputs.package-version || (github.ref_type == 'tag' && github.ref_name) || format('0.0.0-ci-{0}', github.sha) }}
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-      NUGET_TOKEN: ${{ secrets.NUGET_TOKEN }}
-      DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+      id-token: write  # enable GitHub OIDC token issuance for this job
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set artifacts directory
+        id: artifactsPath
+        run: echo "::set-output name=NUGET_ARTIFACTS::${{github.workspace}}\artifacts"
+
+      - name: Install .NET 10.0.x
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+          
+      - name: NuGet login (OIDC → temp API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Pack
+        run: dotnet pack -c Release YoutubeExplode /p:Version=${{ inputs.package-version }} /p:GenerateDocumentationFile=true /p:IncludeSymbols=true /p:SymbolPackageFormat=snupkg -o ${{steps.artifactsPath.outputs.nuget_artifacts}}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: youtubeexplode
+          path: |
+            ${{steps.artifactsPath.outputs.nuget_artifacts}}\*.nupkg
+            ${{steps.artifactsPath.outputs.nuget_artifacts}}\*.snupkg
+
+      - name: Publish packages to nuget.org
+        run: dotnet nuget push ${{steps.artifactsPath.outputs.nuget_artifacts}}\*.nupkg --api-key ${{steps.login.outputs.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json
+        
+  pack-android:
+    name: Pack (Converter)
+    runs-on: windows-latest
+    environment: production
+    permissions:
+      id-token: write  # enable GitHub OIDC token issuance for this job
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set artifacts directory
+        id: artifactsPath
+        run: echo "::set-output name=NUGET_ARTIFACTS::${{github.workspace}}\artifacts"
+
+      - name: Install .NET 10.0.x
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+          
+      - name: NuGet login (OIDC → temp API key)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Restore .NET workloads
+        run: dotnet workload install android
+
+      - name: Pack (Converter)
+        run: dotnet pack -c Release YoutubeExplode.Converter /p:Version=${{ inputs.package-version }} /p:GenerateDocumentationFile=true  -o ${{steps.artifactsPath.outputs.nuget_artifacts}}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: youtubeexplode-converter
+          path: ${{steps.artifactsPath.outputs.nuget_artifacts}}\*.nupkg
+
+      - name: Publish packages to nuget.org
+        run: dotnet nuget push ${{steps.artifactsPath.outputs.nuget_artifacts}}\*.nupkg --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json

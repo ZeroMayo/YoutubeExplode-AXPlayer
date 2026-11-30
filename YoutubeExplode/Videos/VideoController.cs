@@ -155,6 +155,73 @@ internal class VideoController(HttpClient http)
         return playerResponse;
     }
 
+    private async ValueTask<PlayerResponse> GetPlayerResponseForTvHtml5Async(
+        VideoId videoId,
+        string visitorData,
+        CancellationToken cancellationToken = default
+    )
+    {
+        using var request = new HttpRequestMessage(
+            HttpMethod.Post,
+            "https://www.youtube.com/youtubei/v1/player"
+        );
+
+        request.Content = new StringContent(
+            Json.Encode(
+                new Dictionary<string, object?>
+                {
+                    ["videoId"] = videoId.ToString(),
+                    ["contentCheckOk"] = true,
+                    ["racyCheckOk"] = true,
+                    ["context"] = new Dictionary<string, object?>
+                    {
+                        ["client"] = new Dictionary<string, object?>
+                        {
+                            ["clientName"] = "TVHTML5",
+                            ["clientVersion"] = "7.20250715.16.00",
+                            ["deviceMake"] = "Samsung",
+                            ["deviceModel"] = "SmartTV",
+                            ["osName"] = "Tizen",
+                            ["osVersion"] = "6.0",
+                            ["visitorData"] = visitorData,
+                            ["hl"] = "en",
+                            ["gl"] = "US",
+                            ["utcOffsetMinutes"] = 0,
+                        },
+                    },
+                }
+            )
+        );
+
+        request.Headers.Add(
+            "User-Agent",
+            "Mozilla/5.0 (SMART-TV; LINUX; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) 85.0.4183.93/6.0 TV Safari/537.36"
+        );
+
+        using var response = await Http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var playerResponse = PlayerResponse.Parse(
+            await response.Content.ReadAsStringAsync(cancellationToken)
+        );
+
+        if (!playerResponse.IsAvailable)
+        {
+            throw new VideoUnavailableException(
+                $"Video '{videoId}' is not available. Reason: {playerResponse.PlayabilityError}."
+            );
+        }
+
+        if (!playerResponse.IsPlayable)
+        {
+            throw new VideoUnplayableException(
+                $"Video '{videoId}' is unplayable. Reason: {playerResponse.PlayabilityError}."
+            );
+        }
+
+        return playerResponse;
+    }
+
     private async ValueTask<PlayerResponse> GetPlayerResponseForAndroidAsync(
         VideoId videoId,
         string visitorData,
@@ -308,13 +375,30 @@ internal class VideoController(HttpClient http)
 
         try
         {
-            // VisionOS is the primary client, as it works for most videos
-            return await GetPlayerResponseForVisionOsAsync(videoId, visitorData, cancellationToken);
+            // TVHTML5 is the primary client, as it works for most videos
+            return await GetPlayerResponseForTvHtml5Async(videoId, visitorData, cancellationToken);
         }
         catch (Exception ex) when (ex is VideoUnplayableException or VideoUnavailableException)
         {
-            // Android is used as a fallback as it works for certain other videos, such as videos intended for kids
-            return await GetPlayerResponseForAndroidAsync(videoId, visitorData, cancellationToken);
+            try
+            {
+                // VisionOS is used as a fallback as it works for certain other videos
+                return await GetPlayerResponseForVisionOsAsync(
+                    videoId,
+                    visitorData,
+                    cancellationToken
+                );
+            }
+            catch (Exception visionOsEx)
+                when (visionOsEx is VideoUnplayableException or VideoUnavailableException)
+            {
+                // Android is used as the last resort as it works for videos intended for kids
+                return await GetPlayerResponseForAndroidAsync(
+                    videoId,
+                    visitorData,
+                    cancellationToken
+                );
+            }
         }
     }
 

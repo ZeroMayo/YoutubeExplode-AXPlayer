@@ -17,6 +17,8 @@
     <PackageProjectUrl>https://github.com/Tyrrrz/YoutubeExplode/tree/prime/YoutubeExplode.Converter</PackageProjectUrl>
     <PackageIcon>favicon.png</PackageIcon>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <PackageId>ZeroMayo.YoutubeExplode.Converter</PackageId>
   </PropertyGroup>
 
   <ItemGroup>
