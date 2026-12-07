@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -17,6 +18,23 @@ internal class VideoController(HttpClient http)
     private string? _visitorData;
 
     protected HttpClient Http { get; } = http;
+
+    // YouTube expects the localization language to be a plain language code (e.g. 'ko'),
+    // while the current culture name may also contain a script and a region
+    // (e.g. 'ko-KR' or 'sr-Latn-RS').
+    private static string LanguageCode => GetLanguageCode(CultureInfo.CurrentCulture);
+
+    private static string GetLanguageCode(CultureInfo culture)
+    {
+        var name = culture.Name;
+
+        var separatorIndex = name.IndexOf('-', StringComparison.Ordinal);
+        if (separatorIndex > 0)
+            name = name[..separatorIndex];
+
+        // The invariant culture has no language code, so fall back to English
+        return !string.IsNullOrWhiteSpace(name) ? name.ToLowerInvariant() : "en";
+    }
 
     private async ValueTask<string> ResolveVisitorDataAsync(
         CancellationToken cancellationToken = default
@@ -96,7 +114,7 @@ internal class VideoController(HttpClient http)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            "https://www.youtube.com/youtubei/v1/player"
+            $"https://www.youtube.com/youtubei/v1/player?hl={LanguageCode}"
         );
 
         request.Content = new StringContent(
@@ -117,7 +135,7 @@ internal class VideoController(HttpClient http)
                             ["osName"] = "visionOS",
                             ["osVersion"] = "26.5.23O471",
                             ["visitorData"] = visitorData,
-                            ["hl"] = "en",
+                            ["hl"] = LanguageCode,
                             ["gl"] = "US",
                             ["utcOffsetMinutes"] = 0,
                         },
@@ -163,7 +181,7 @@ internal class VideoController(HttpClient http)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            "https://www.youtube.com/youtubei/v1/player"
+            $"https://www.youtube.com/youtubei/v1/player?hl={LanguageCode}"
         );
 
         request.Content = new StringContent(
@@ -184,7 +202,7 @@ internal class VideoController(HttpClient http)
                             ["osName"] = "Tizen",
                             ["osVersion"] = "6.0",
                             ["visitorData"] = visitorData,
-                            ["hl"] = "en",
+                            ["hl"] = LanguageCode,
                             ["gl"] = "US",
                             ["utcOffsetMinutes"] = 0,
                         },
@@ -230,7 +248,7 @@ internal class VideoController(HttpClient http)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            "https://www.youtube.com/youtubei/v1/player"
+            $"https://www.youtube.com/youtubei/v1/player?hl={LanguageCode}"
         );
 
         request.Content = new StringContent(
@@ -250,7 +268,7 @@ internal class VideoController(HttpClient http)
                             ["osName"] = "Android",
                             ["osVersion"] = "11",
                             ["visitorData"] = visitorData,
-                            ["hl"] = "en",
+                            ["hl"] = LanguageCode,
                             ["gl"] = "US",
                             ["utcOffsetMinutes"] = 0,
                         },
@@ -293,7 +311,7 @@ internal class VideoController(HttpClient http)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            "https://www.youtube.com/youtubei/v1/player"
+            $"https://www.youtube.com/youtubei/v1/player?hl={LanguageCode}"
         );
 
         request.Content = new StringContent(
@@ -308,7 +326,7 @@ internal class VideoController(HttpClient http)
                             ["clientName"] = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
                             ["clientVersion"] = "2.0",
                             ["visitorData"] = visitorData,
-                            ["hl"] = "en",
+                            ["hl"] = LanguageCode,
                             ["gl"] = "US",
                             ["utcOffsetMinutes"] = 0,
                         },
